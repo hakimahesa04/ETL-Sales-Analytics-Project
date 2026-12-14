@@ -3,4 +3,4 @@
 
 View the complete sales analytics dashboard:
 
-[View Dashboard (PDF)](dashboard/dashboard.pdf)
+[View Dashboard (PDF)](dashboard/Dashboard.pdf)
