@@ -2,55 +2,108 @@
 
 ## 1. Overview
 
-This document describes the relational data model used in the ETL Sales Analytics Project.
+This document describes the relational data model implemented in the ETL Sales Analytics Project using Neon PostgreSQL.
 
-The data model organizes the processed datasets into relational tables in Neon PostgreSQL to support data integration, validation, and analytical queries.
+The database consists of source tables, transaction tables, a consolidated sales fact table, and analytical summary tables.
 
-## 2. Main Tables
+## 2. Database Tables
 
-The project includes the following source datasets:
+### 2.1 Source and Master Tables
 
-| Table / Dataset | Description |
+| Table | Description | Records |
+|---|---|---:|
+| customers | Customer information | 10,000 |
+| products | Product information | 6,072 |
+| product_categories | Product category information | 6 |
+| suppliers | Supplier information | 157 |
+| coupons | Coupon information | 10 |
+
+### 2.2 Transaction and Activity Tables
+
+| Table | Description | Records |
+|---|---|---:|
+| orders | Customer order transactions | 100,000 |
+| order_items | Detailed products within orders | 1,000,000 |
+| login_attempts | Customer login activity | 1,000,000 |
+
+### 2.3 Fact and Analytical Tables
+
+| Table | Description |
 |---|---|
-| customers | Customer information |
-| login_attempts | Customer login activity |
-| orders | Customer transaction records |
-| order_items | Detailed products within each order |
-| products | Product information |
-| product_category | Product category information |
-| suppliers | Supplier information |
-| coupons | Coupon information |
+| fact_sales | Consolidated sales transaction data |
+| product_sales_trend | Aggregated product sales over time |
+| regional_sales_performance | Aggregated sales performance by country |
+| sales_by_product_category | Aggregated sales by product category |
+| supplier_performance | Aggregated supplier performance |
 
-## 3. Relationship Overview
+## 3. Primary Key Candidates
 
-The expected business relationships between the datasets include:
+The following columns were validated as candidate primary keys based on uniqueness and non-null checks.
 
-- Customers and Orders: A customer may have multiple orders.
-- Orders and Order Items: An order may contain multiple order items.
-- Products and Order Items: A product may appear in multiple order items.
-- Product Categories and Products: A category may contain multiple products.
-- Suppliers and Products: A supplier may provide multiple products.
-- Customers and Login Attempts: A customer may have multiple login attempts.
+| Table | Candidate Primary Key |
+|---|---|
+| customers | id |
+| orders | id |
+| order_items | id |
+| products | id |
+| product_categories | id |
+| suppliers | id |
+| coupons | id |
+| login_attempts | id |
 
-These relationships describe the expected business structure. Actual database constraints and foreign keys must be verified against the implemented PostgreSQL schema.
+All eight candidate columns contain unique, non-null values.
 
-## 4. Primary Keys and Foreign Keys
+Note: These are logically validated primary key candidates. Primary key constraints have not yet been physically implemented in PostgreSQL.
 
-Primary keys uniquely identify records within a table.
+## 4. Foreign Key Relationships
 
-Foreign keys connect records between related tables and help maintain referential integrity.
+The following relationships were validated using LEFT JOIN checks.
 
-The exact primary key and foreign key columns will be documented based on the implemented database schema.
+| Child Table | Foreign Key Candidate | Parent Table | Referenced Column |
+|---|---|---|---|
+| orders | customer_id | customers | id |
+| order_items | order_id | orders | id |
+| order_items | product_id | products | id |
+| products | category_id | product_categories | id |
+| products | supplier_id | suppliers | id |
+| login_attempts | customer_id | customers | id |
 
-## 5. Referential Integrity
+The first five relationships achieved complete referential matching.
 
-Referential integrity is checked to ensure that foreign key values refer to valid records in the corresponding parent tables.
+## 5. Referential Integrity Validation
 
-During data validation, unmatched customer references in the login attempts dataset were identified and require further handling.
+The login_attempts table contains 45 customer references that do not match any record in the customers table.
 
-## 6. Database Technology
+| Metric | Result |
+|---|---:|
+| Total login attempts | 1,000,000 |
+| Matched customer references | 999,955 |
+| Unmatched customer references | 45 |
+| Referential matching rate | 99.9955% |
+
+These unmatched records are documented as data quality issues and require appropriate handling during analysis.
+
+## 6. Logical Relationship Overview
+
+The main business relationships are:
+
+- One customer can have multiple orders.
+- One order can contain multiple order items.
+- One product can appear in multiple order items.
+- One product category can contain multiple products.
+- One supplier can provide multiple products.
+- One customer can have multiple login attempts.
+
+## 7. Database Constraints
+
+Although candidate primary keys and foreign key relationships have been validated through data profiling, the database currently has no explicitly defined PRIMARY KEY or FOREIGN KEY constraints.
+
+The relationships documented here represent logically validated relationships rather than physically enforced database constraints.
+
+## 8. Database Technology
 
 - Database: Neon PostgreSQL
 - Query Language: SQL
 - Data Processing: Python
 - Development Environment: Google Colab
+- Version Control: Git and GitHub
